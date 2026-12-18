@@ -52,8 +52,8 @@ section{position:relative;padding:80px 16px}
 .snaps .pol{width:clamp(110px,24vw,200px)}
 .snaps .pol:nth-child(odd){transform:rotate(-5deg)}.snaps .pol:nth-child(even){transform:rotate(4deg) translateY(18px)}
 .side{position:absolute;width:180px;z-index:1}
-.side.l{left:max(16px,calc(50% - 640px));rotate:-7deg}.side.r{right:max(16px,calc(50% - 640px));rotate:6deg}
-.side .pol{animation:floaty 7s ease-in-out infinite}.side.r .pol{animation-delay:-3s}
+.side.sl{left:max(16px,calc(50% - 640px));rotate:-7deg}.side.sr{right:max(16px,calc(50% - 640px));rotate:6deg}
+.side .pol{animation:floaty 7s ease-in-out infinite}.side.sr .pol{animation-delay:-3s}
 @media(max-width:1100px){.side{display:none}}
 #prog{position:fixed;top:0;left:0;height:3px;width:100%;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,var(--blue),var(--lilac),var(--gold));z-index:60}
 .btn{position:relative;overflow:hidden;transition:transform .3s,box-shadow .3s}
@@ -124,6 +124,20 @@ nav .links .btn{min-height:40px;padding:0 18px;color:#fff}
 <script src="config.js"></script>
 <audio id="bgm" src="music/canon.mp3" loop preload="auto"></audio>
 <button id="mus" type="button" aria-label="Pause music"><i></i><i></i><i></i><i></i></button>
+<style>
+#guide{position:fixed;left:50%;bottom:18px;z-index:40;margin-left:-28px;width:56px;height:56px;border-radius:50%;border:0;cursor:pointer;color:#fff;background:linear-gradient(135deg,var(--blue),var(--lilac));box-shadow:0 14px 30px -10px rgba(62,92,194,.75);display:grid;place-items:center;transition:opacity .4s,transform .4s}
+#guide svg{width:26px;height:26px;transition:transform .5s}
+#guide::before{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid rgba(139,108,198,.45);animation:gring 2s ease-out infinite}
+@keyframes gring{from{transform:scale(.85);opacity:1}to{transform:scale(1.35);opacity:0}}
+#guide.bounce{animation:gb 1.8s ease-in-out infinite}
+@keyframes gb{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}
+#guide.up svg{transform:rotate(180deg)}
+#guide.up{animation:none}
+#guide span{position:absolute;bottom:64px;left:50%;transform:translateX(-50%);white-space:nowrap;font:600 12px Outfit,sans-serif;letter-spacing:.08em;color:var(--ink);background:rgba(255,255,255,.85);backdrop-filter:blur(6px);padding:5px 12px;border-radius:99px;border:1px solid var(--line);pointer-events:none}
+.js.sealed #guide{opacity:0;pointer-events:none}
+#lb:not([hidden]) ~ #guide{display:none}
+</style>
+<button id="guide" class="bounce" type="button" aria-label="Scroll to the next section"><span id="guideT">Scroll down</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v15M5 12l7 7 7-7"/></svg></button>
 <div id="prog"></div>
 <nav id="nav"><div class="wrap">
   <a class="mono" href="#top">S &amp; T</a>
@@ -264,7 +278,7 @@ nav .links .btn{min-height:40px;padding:0 18px;color:#fff}
 @media(max-width:560px){.steps{grid-template-columns:1fr}}
 </style>
 <section id="day">
-  <div class="side l rv"><div class="pol"><img data-ph="4" alt=""></div></div><div class="side r rv d1"><div class="pol"><img data-ph="5" alt=""></div></div>
+  <div class="side sl rv"><div class="pol"><img data-ph="4" alt=""></div></div><div class="side sr rv d1"><div class="pol"><img data-ph="5" alt=""></div></div>
   <div class="wrap">
     <div class="rv"><svg class="orn"><use href="#orn"/></svg></div>
     <span class="eye rv">Save the date</span>
@@ -404,7 +418,7 @@ textarea{min-height:90px;resize:vertical}
 @media(max-width:560px){.two,.opts{grid-template-columns:1fr}}
 </style>
 <section id="rsvp">
-  <div class="side l rv" style="top:280px"><div class="pol"><img data-ph="0" alt=""></div></div><div class="side r rv d1" style="top:520px"><div class="pol"><img data-ph="3" alt=""></div></div>
+  <div class="side sl rv" style="top:280px"><div class="pol"><img data-ph="0" alt=""></div></div><div class="side sr rv d1" style="top:520px"><div class="pol"><img data-ph="3" alt=""></div></div>
   <img class="fl br" src="img/flowers-bottom.webp" alt="" style="opacity:.75">
   <div class="wrap">
     <div class="rv"><svg class="orn"><use href="#orn"/></svg></div>
@@ -502,6 +516,28 @@ const openInvite = () => {
 $("env").addEventListener("click", openInvite); $("envBtn").addEventListener("click", openInvite);
 mus.addEventListener("click", () => { if (bgm.paused) { wanted = true; play(); } else { wanted = false; bgm.pause(); setMus(false); } });
 document.addEventListener("visibilitychange", () => { if (document.hidden) bgm.pause(); else if (wanted) play(); });
+
+// ---- guiding arrow ----
+const guide = $("guide"), gT = $("guideT");
+const stops = () => [...document.querySelectorAll("#top,#story,#day,#gallery,#venue,#rsvp,footer")];
+const atEnd = () => innerHeight + scrollY >= document.documentElement.scrollHeight - 40;
+const LABELS = { story: "Invitation", day: "The day", gallery: "Our moments", venue: "Venue & map", rsvp: "RSVP", footer: "The end" };
+const nextStop = () => stops().find(el => el.getBoundingClientRect().top > 90);
+const updGuide = () => {
+  const end = atEnd(), nx = nextStop();
+  guide.classList.toggle("up", end); guide.classList.toggle("bounce", !end);
+  gT.textContent = end ? "Back to top" : (scrollY < 60 ? "Scroll down" : "Next: " + (LABELS[nx && (nx.id || nx.tagName.toLowerCase())] || "More"));
+  guide.setAttribute("aria-label", end ? "Back to top" : "Scroll to the next section");
+  gT.style.display = scrollY < 60 || end ? "" : (innerWidth < 600 ? "none" : "");
+};
+guide.addEventListener("click", () => {
+  if (atEnd()) { scrollTo({ top: 0, behavior: still ? "auto" : "smooth" }); return; }
+  const nx = nextStop();
+  if (nx) nx.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+  else scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" });
+});
+addEventListener("scroll", () => requestAnimationFrame(updGuide), { passive: true });
+addEventListener("resize", updGuide); updGuide();
 
 // falling petals
 if (!still) {
